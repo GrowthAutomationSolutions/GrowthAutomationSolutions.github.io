@@ -746,7 +746,7 @@
             filter.frequency.value = 1150 + Math.random() * 550;
             filter.Q.value = 4.2;
             gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.exponentialRampToValueAtTime(0.028, now + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.05, now + 0.008);
             gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
           } else {
             // Muted grass/earth brush in Meadow & Fort
@@ -754,7 +754,7 @@
             filter.frequency.value = 620 + Math.random() * 280;
             filter.Q.value = 1.6;
             gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.exponentialRampToValueAtTime(0.022, now + 0.014);
+            gain.gain.exponentialRampToValueAtTime(0.04, now + 0.014);
             gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
           }
 
