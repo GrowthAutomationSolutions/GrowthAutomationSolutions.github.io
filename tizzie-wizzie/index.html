@@ -250,6 +250,19 @@
     #btn-touch-sniff:active { transform:scale(0.95); }
     #btn-touch-uv { right:calc(44px + min(118px,32vh) + min(84px,24vh)); bottom:34px; width:min(56px,17vh); height:min(56px,17vh); background:rgba(243,233,210,0.85); border:2px solid #7d6447; color:#2c2117; font-size:14px; }
     #btn-touch-uv.active { background:#4b3a6e; color:#f7efde; border-color:#e6d5b2; }
+    .tw-touch-help { display:none; }
+    body.tw-touch-mode .tw-touch-help { display:inline; }
+    body.tw-touch-mode .tw-desktop-help { display:none; }
+    #welcome-overlay .parchment-pill { max-height:94%; overflow-y:auto; }
+    @media (max-height: 540px) {
+      #welcome-overlay { padding:8px !important; }
+      #welcome-overlay .parchment-pill { padding:12px 18px !important; }
+      #welcome-overlay svg { display:none !important; }
+      #welcome-overlay h1 { font-size:24px !important; margin-top:2px !important; }
+      #welcome-overlay p { font-size:12px !important; line-height:1.45 !important; margin-top:8px !important; }
+      #welcome-overlay .mt-5 { margin-top:10px !important; }
+      #welcome-overlay .mt-4 { margin-top:8px !important; }
+    }
     .tw-rotate-hint { display:none; }
     @media (max-width: 640px) and (orientation: portrait) {
       .tw-rotate-hint { display:block; position:absolute; left:0; right:0; bottom:12vh; text-align:center; color:#e2d1b0; font-size:13px; font-style:italic; pointer-events:none; }
@@ -579,7 +592,7 @@
           <h1 class="text-2xl sm:text-3xl font-bold text-[#2a1f15] mt-1">Tizzie-Wizzie</h1>
           <div class="text-sm italic text-[#5c4835] mt-0.5">Night at Ambleside</div>
           <p class="text-xs sm:text-[13px] text-[#4a3826] leading-relaxed mt-3">
-            Wander slowly through three moonlit vignettes around Ambleside Roman Fort. Trot with <strong>WASD / Arrows</strong> or tap the path, hold <strong>Space</strong> to glide on dragonfly wings, press <strong>E</strong> to sniff hidden scent trails, and toggle <strong>Q</strong> for UV moonlight, and press <strong>J</strong> for your journal. On touch screens, drag your <strong>left thumb</strong> to steer and hold <strong>Glide</strong> with your right thumb to fly.
+            Wander slowly through three moonlit vignettes around Ambleside Roman Fort. <span class="tw-desktop-help">Trot with <strong>WASD / Arrows</strong> or tap the path, hold <strong>Space</strong> to glide on dragonfly wings, press <strong>E</strong> to sniff hidden scent trails, toggle <strong>Q</strong> for UV moonlight, and press <strong>J</strong> for your journal.</span><span class="tw-touch-help">Drag your <strong>left thumb</strong> to steer, hold <strong>Glide</strong> with your right thumb to fly, tap <strong>Sniff</strong> for scent trails, and tap <strong>UV</strong> for moonlight glow.</span>
           </p>
           <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
             <button id="btn-begin" type="button" class="rounded-full bg-[#2f3f59] hover:bg-[#3b4f6e] border border-[#e6d5b2] px-5 py-2 text-xs font-bold text-[#f7efde] shadow transition cursor-pointer">
