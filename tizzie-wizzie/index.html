@@ -228,10 +228,20 @@
     #touch-controls { display:none; }
     body.tw-touch-mode #touch-controls { display:block; }
     body.tw-touch-mode #btn-sniff, body.tw-touch-mode #btn-glide { display:none !important; }
+    body.tw-touch-mode .tw-bottombar { display:none !important; }
+    body.tw-touch-mode #vignette-subtitle { display:none !important; }
+    body.tw-touch-mode .tw-topbar { padding:8px !important; gap:6px !important; flex-wrap:nowrap !important; }
+    body.tw-touch-mode .tw-topbar .parchment-pill { padding:5px 10px !important; gap:5px !important; }
+    body.tw-touch-mode #vignette-title { font-size:14px !important; white-space:nowrap; }
+    #stage-frame:fullscreen, #game-shell:fullscreen #stage-frame { width:100vw !important; height:100vh !important; border:none !important; border-radius:0 !important; }
+    #game-shell:fullscreen { background:#101622; }
+    .tw-touch-top { position:absolute; top:8px; right:8px; z-index:26; display:flex; gap:6px; }
+    .tw-touch-top button { border-radius:999px; border:2px solid #7d6447; background:rgba(243,233,210,0.92); color:#2c2117; font-family:Georgia,serif; font-weight:bold; font-size:13px; padding:7px 12px; touch-action:none; }
+    .tw-touch-top button:active { transform:scale(0.95); }
     #joy-zone { position:absolute; left:0; bottom:0; width:34%; height:62%; z-index:25; touch-action:none; }
     #joy-ring { position:absolute; left:22px; bottom:22px; width:min(132px,34vh); height:min(132px,34vh); border-radius:50%; border:3px solid rgba(247,239,222,0.85); background:rgba(243,233,210,0.16); box-shadow:inset 0 0 0 14px rgba(247,239,222,0.10); pointer-events:none; }
     #joy-knob { position:absolute; left:50%; top:50%; width:46%; height:46%; border-radius:50%; background:rgba(243,233,210,0.92); border:2px solid #7d6447; transform:translate(-50%,-50%); pointer-events:none; }
-    .tw-touch-label { position:absolute; left:22px; bottom:6px; width:min(132px,34vh); text-align:center; font-size:11px; font-weight:bold; letter-spacing:0.14em; color:rgba(247,239,222,0.9); text-shadow:0 1px 4px rgba(0,0,0,0.7); pointer-events:none; }
+    .tw-touch-label { display:none; }
     .tw-touch-btn { position:absolute; z-index:25; border-radius:50%; font-family:Georgia,serif; font-weight:bold; touch-action:none; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
     #btn-touch-glide { right:22px; bottom:22px; width:min(118px,32vh); height:min(118px,32vh); background:rgba(47,63,89,0.88); border:3px solid #e6d5b2; color:#f7efde; font-size:19px; line-height:1.15; }
     #btn-touch-glide span { display:block; font-size:12px; font-weight:normal; color:#dce4f0; }
@@ -374,6 +384,12 @@
 
       <!-- Two-thumb touch controls -->
       <div id="touch-controls">
+        <div class="tw-touch-top">
+          <button id="btn-touch-map" type="button">Map</button>
+          <button id="btn-touch-journal" type="button">Journal</button>
+          <button id="btn-touch-sound" type="button">Sound On</button>
+          <button id="btn-touch-full" type="button">Expand</button>
+        </div>
         <div id="joy-zone" aria-label="Steer">
           <div id="joy-ring"><div id="joy-knob"></div></div>
           <div class="tw-touch-label">STEER</div>
@@ -568,6 +584,9 @@
           <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
             <button id="btn-begin" type="button" class="rounded-full bg-[#2f3f59] hover:bg-[#3b4f6e] border border-[#e6d5b2] px-5 py-2 text-xs font-bold text-[#f7efde] shadow transition cursor-pointer">
               Begin Night Walk
+            </button>
+            <button id="btn-fullscreen" type="button" class="rounded-full bg-[#f7efdf] hover:bg-white border border-[#7d6447] px-5 py-2 text-xs font-bold text-[#2c2117] shadow transition cursor-pointer">
+              Expand Full Screen
             </button>
             <button id="btn-open-artkit-start" type="button" class="dev-only hud-btn rounded-full px-5 py-2 text-xs font-bold">
               Load Watercolor Art
@@ -1566,6 +1585,10 @@
       };
       btnTouchGlide.addEventListener('pointerup', touchGlideOff);
       btnTouchGlide.addEventListener('pointercancel', touchGlideOff);
+      document.getElementById('btn-touch-map').addEventListener('click', () => toggleMap());
+      document.getElementById('btn-touch-journal').addEventListener('click', () => toggleJournal());
+      document.getElementById('btn-touch-sound').addEventListener('click', () => setSoundUI(Sound.toggle()));
+      document.getElementById('btn-touch-full').addEventListener('click', goFullscreen);
       document.getElementById('btn-touch-sniff').addEventListener('click', triggerSniff);
       document.getElementById('btn-touch-uv').addEventListener('click', (e) => {
         toggleUV();
@@ -1638,7 +1661,27 @@
         ui.soundSvgOn.classList.toggle('hidden', !on);
         ui.soundLabel.textContent = on ? 'On' : 'Sound';
         ui.btnSound.classList.toggle('active', on);
+        const ts = document.getElementById('btn-touch-sound');
+        if (ts) ts.textContent = on ? 'Sound On' : 'Sound Off';
       }
+
+      function goFullscreen() {
+        const shell = document.getElementById('game-shell');
+        const el = document.getElementById('stage-frame');
+        const target = el || shell;
+        if (!target || document.fullscreenElement) return;
+        const req = target.requestFullscreen || target.webkitRequestFullscreen;
+        if (req) {
+          const p = req.call(target);
+          if (p && p.catch) p.catch(() => {});
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      }
+      window.__tizzie.goFullscreen = goFullscreen;
+      const btnFull = document.getElementById('btn-fullscreen');
+      if (btnFull) btnFull.addEventListener('click', goFullscreen);
 
       ui.btnSound.addEventListener('click', () => {
         setSoundUI(Sound.toggle());
@@ -1671,6 +1714,7 @@
         ui.welcome.style.display = 'none';
         // Begin tap is the user gesture browsers need for audio.
         if (!Sound.enabled) setSoundUI(Sound.toggle());
+        if (document.body.classList.contains('tw-touch-mode')) goFullscreen();
         showToast('uv', 'Ambleside Night Walk', 'The Pebble Shoreline', 'Trot along the lake, sniff for herbs, and press J to open your journal.');
       });
 
