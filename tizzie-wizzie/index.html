@@ -1379,7 +1379,7 @@
         showToast('uv', 'Ambleside Night Walk', 'A New Night Begins', 'Trot along the lake, sniff for herbs, and press J to open your journal.');
       }
 
-      window.__tizzie = { state, checkCompletion, toggleJournal, resetNight };
+      window.__tizzie = { state, Sound, checkCompletion, toggleJournal, resetNight };
 
       function spawnSparkles(nx, ny, color, count = 14) {
         for (let i = 0; i < count; i++) {
@@ -1522,12 +1522,20 @@
         });
       }
 
-      ui.btnSound.addEventListener('click', () => {
-        const on = Sound.toggle();
+      function setSoundUI(on) {
         ui.soundSvgOff.classList.toggle('hidden', on);
         ui.soundSvgOn.classList.toggle('hidden', !on);
         ui.soundLabel.textContent = on ? 'On' : 'Sound';
         ui.btnSound.classList.toggle('active', on);
+      }
+
+      ui.btnSound.addEventListener('click', () => {
+        setSoundUI(Sound.toggle());
+      });
+
+      // Android can suspend audio after interruptions. Resume on next touch.
+      document.addEventListener('pointerdown', () => {
+        if (Sound.enabled) Sound.init();
       });
 
       ui.navLeft.addEventListener('click', () => {
@@ -1550,6 +1558,8 @@
       ui.btnBegin.addEventListener('click', () => {
         state.started = true;
         ui.welcome.style.display = 'none';
+        // Begin tap is the user gesture browsers need for audio.
+        if (!Sound.enabled) setSoundUI(Sound.toggle());
         showToast('uv', 'Ambleside Night Walk', 'The Pebble Shoreline', 'Trot along the lake, sniff for herbs, and press J to open your journal.');
       });
 
