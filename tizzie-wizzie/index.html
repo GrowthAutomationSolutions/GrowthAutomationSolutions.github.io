@@ -224,6 +224,22 @@
       .tw-card { padding:16px 14px; }
       .tw-card h2 { font-size:19px; }
     }
+    /* Two-thumb touch controls, shown on touch screens only */
+    #touch-controls { display:none; }
+    body.tw-touch-mode #touch-controls { display:block; }
+    body.tw-touch-mode #btn-sniff, body.tw-touch-mode #btn-glide { display:none !important; }
+    #joy-zone { position:absolute; left:0; bottom:0; width:34%; height:62%; z-index:25; touch-action:none; }
+    #joy-ring { position:absolute; left:22px; bottom:22px; width:min(132px,34vh); height:min(132px,34vh); border-radius:50%; border:3px solid rgba(247,239,222,0.85); background:rgba(243,233,210,0.16); box-shadow:inset 0 0 0 14px rgba(247,239,222,0.10); pointer-events:none; }
+    #joy-knob { position:absolute; left:50%; top:50%; width:46%; height:46%; border-radius:50%; background:rgba(243,233,210,0.92); border:2px solid #7d6447; transform:translate(-50%,-50%); pointer-events:none; }
+    .tw-touch-label { position:absolute; left:22px; bottom:6px; width:min(132px,34vh); text-align:center; font-size:11px; font-weight:bold; letter-spacing:0.14em; color:rgba(247,239,222,0.9); text-shadow:0 1px 4px rgba(0,0,0,0.7); pointer-events:none; }
+    .tw-touch-btn { position:absolute; z-index:25; border-radius:50%; font-family:Georgia,serif; font-weight:bold; touch-action:none; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+    #btn-touch-glide { right:22px; bottom:22px; width:min(118px,32vh); height:min(118px,32vh); background:rgba(47,63,89,0.88); border:3px solid #e6d5b2; color:#f7efde; font-size:19px; line-height:1.15; }
+    #btn-touch-glide span { display:block; font-size:12px; font-weight:normal; color:#dce4f0; }
+    #btn-touch-glide.active { background:rgba(88,116,158,0.95); transform:scale(0.96); }
+    #btn-touch-sniff { right:calc(34px + min(118px,32vh)); bottom:26px; width:min(84px,24vh); height:min(84px,24vh); background:rgba(243,233,210,0.92); border:2px solid #7d6447; color:#2c2117; font-size:15px; }
+    #btn-touch-sniff:active { transform:scale(0.95); }
+    #btn-touch-uv { right:calc(44px + min(118px,32vh) + min(84px,24vh)); bottom:34px; width:min(56px,17vh); height:min(56px,17vh); background:rgba(243,233,210,0.85); border:2px solid #7d6447; color:#2c2117; font-size:14px; }
+    #btn-touch-uv.active { background:#4b3a6e; color:#f7efde; border-color:#e6d5b2; }
     .tw-rotate-hint { display:none; }
     @media (max-width: 640px) and (orientation: portrait) {
       .tw-rotate-hint { display:block; position:absolute; left:0; right:0; bottom:12vh; text-align:center; color:#e2d1b0; font-size:13px; font-style:italic; pointer-events:none; }
@@ -354,6 +370,17 @@
             <span class="hidden md:inline" id="sound-label">On</span>
           </button>
         </div>
+      </div>
+
+      <!-- Two-thumb touch controls -->
+      <div id="touch-controls">
+        <div id="joy-zone" aria-label="Steer">
+          <div id="joy-ring"><div id="joy-knob"></div></div>
+          <div class="tw-touch-label">STEER</div>
+        </div>
+        <button id="btn-touch-uv" class="tw-touch-btn" type="button">UV</button>
+        <button id="btn-touch-sniff" class="tw-touch-btn" type="button">SNIFF</button>
+        <button id="btn-touch-glide" class="tw-touch-btn" type="button">GLIDE<span>hold to fly</span></button>
       </div>
 
       <!-- STORYBOOK MAP OVERLAY -->
@@ -536,7 +563,7 @@
           <h1 class="text-2xl sm:text-3xl font-bold text-[#2a1f15] mt-1">Tizzie-Wizzie</h1>
           <div class="text-sm italic text-[#5c4835] mt-0.5">Night at Ambleside</div>
           <p class="text-xs sm:text-[13px] text-[#4a3826] leading-relaxed mt-3">
-            Wander slowly through three moonlit vignettes around Ambleside Roman Fort. Trot with <strong>WASD / Arrows</strong> or tap the path, hold <strong>Space</strong> to glide on dragonfly wings, press <strong>E</strong> to sniff hidden scent trails, and toggle <strong>Q</strong> for UV moonlight, and press <strong>J</strong> for your journal.
+            Wander slowly through three moonlit vignettes around Ambleside Roman Fort. Trot with <strong>WASD / Arrows</strong> or tap the path, hold <strong>Space</strong> to glide on dragonfly wings, press <strong>E</strong> to sniff hidden scent trails, and toggle <strong>Q</strong> for UV moonlight, and press <strong>J</strong> for your journal. On touch screens, drag your <strong>left thumb</strong> to steer and hold <strong>Glide</strong> with your right thumb to fly.
           </p>
           <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
             <button id="btn-begin" type="button" class="rounded-full bg-[#2f3f59] hover:bg-[#3b4f6e] border border-[#e6d5b2] px-5 py-2 text-xs font-bold text-[#f7efde] shadow transition cursor-pointer">
@@ -1455,10 +1482,94 @@
       window.addEventListener('pointerup', () => {
         glideBtnHeld = false;
         ui.btnGlide.classList.remove('active');
+        const tg = document.getElementById('btn-touch-glide');
+        if (tg) tg.classList.remove('active');
       });
       window.addEventListener('pointercancel', () => {
         glideBtnHeld = false;
         ui.btnGlide.classList.remove('active');
+        const tg = document.getElementById('btn-touch-glide');
+        if (tg) tg.classList.remove('active');
+      });
+
+      // Two-thumb touch controls: left joystick steers, right Glide flies.
+      const joyVec = { x: 0, y: 0, active: false, id: null, cx: 0, cy: 0 };
+      window.__tizzie.joyVec = joyVec;
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+        document.body.classList.add('tw-touch-mode');
+      }
+      document.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') document.body.classList.add('tw-touch-mode');
+      }, { passive: true });
+
+      const joyZone = document.getElementById('joy-zone');
+      const joyRing = document.getElementById('joy-ring');
+      const joyKnob = document.getElementById('joy-knob');
+      function joySetKnob(dx, dy) {
+        joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      }
+      function joyMove(e) {
+        const maxR = Math.max(30, joyRing.offsetWidth * 0.34);
+        let dx = e.clientX - joyVec.cx;
+        let dy = e.clientY - joyVec.cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) { dx = dx / dist * maxR; dy = dy / dist * maxR; }
+        joySetKnob(dx, dy);
+        const mag = Math.min(1, dist / maxR);
+        if (mag < 0.14) { joyVec.x = 0; joyVec.y = 0; return; }
+        const ang = Math.atan2(dy, dx);
+        joyVec.x = Math.cos(ang) * mag;
+        joyVec.y = Math.sin(ang) * mag;
+      }
+      function joyEnd(e) {
+        if (joyVec.id !== e.pointerId) return;
+        joyVec.active = false;
+        joyVec.id = null;
+        joyVec.x = 0;
+        joyVec.y = 0;
+        joySetKnob(0, 0);
+      }
+      joyZone.addEventListener('pointerdown', (e) => {
+        if (!state.started || state.mapOpen || state.journalOpen || state.endingOpen) return;
+        e.preventDefault();
+        joyZone.setPointerCapture(e.pointerId);
+        const zoneRect = joyZone.getBoundingClientRect();
+        const ringSize = joyRing.offsetWidth;
+        const cx = Math.max(ringSize / 2 + 6, Math.min(zoneRect.width - ringSize / 2 - 6, e.clientX - zoneRect.left));
+        const cy = Math.max(ringSize / 2 + 6, Math.min(zoneRect.height - ringSize / 2 - 22, e.clientY - zoneRect.top));
+        joyRing.style.left = (cx - ringSize / 2) + 'px';
+        joyRing.style.top = (cy - ringSize / 2) + 'px';
+        joyRing.style.bottom = 'auto';
+        joyVec.cx = zoneRect.left + cx;
+        joyVec.cy = zoneRect.top + cy;
+        joyVec.active = true;
+        joyVec.id = e.pointerId;
+        state.player.target = null;
+        joyMove(e);
+      });
+      joyZone.addEventListener('pointermove', (e) => {
+        if (joyVec.active && joyVec.id === e.pointerId) joyMove(e);
+      });
+      joyZone.addEventListener('pointerup', joyEnd);
+      joyZone.addEventListener('pointercancel', joyEnd);
+
+      const btnTouchGlide = document.getElementById('btn-touch-glide');
+      btnTouchGlide.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btnTouchGlide.setPointerCapture(e.pointerId);
+        glideBtnHeld = true;
+        btnTouchGlide.classList.add('active');
+      });
+      const touchGlideOff = () => {
+        glideBtnHeld = false;
+        btnTouchGlide.classList.remove('active');
+      };
+      btnTouchGlide.addEventListener('pointerup', touchGlideOff);
+      btnTouchGlide.addEventListener('pointercancel', touchGlideOff);
+      document.getElementById('btn-touch-sniff').addEventListener('click', triggerSniff);
+      document.getElementById('btn-touch-uv').addEventListener('click', (e) => {
+        toggleUV();
+        e.currentTarget.classList.toggle('active', state.uvMode);
       });
 
       ui.btnSniff.addEventListener('click', triggerSniff);
@@ -1641,6 +1752,10 @@
           const len = Math.hypot(dx, dy);
           dx /= len;
           dy /= len;
+        } else if (joyVec.active && Math.hypot(joyVec.x, joyVec.y) > 0.12) {
+          p.target = null;
+          dx = joyVec.x;
+          dy = joyVec.y;
         } else if (p.target) {
           const tx = p.target.x - p.x;
           const ty = p.target.y - p.y;
@@ -1680,7 +1795,7 @@
         if (p.sniffTimer > 0) p.sniffTimer -= dt;
 
         if (p.moving) {
-          p.walkPhase += dt * (p.gliding ? 4.2 : 9.4);
+          p.walkPhase += dt * (p.gliding ? 4.2 : 9.4) * Math.max(0.35, Math.min(1, moveMag));
 
           // Rhythmic footsteps & soft dirt/grass puffs on the ground
           if (!p.gliding && p.glideHeight < 0.18) {
