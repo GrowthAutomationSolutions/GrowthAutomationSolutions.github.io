@@ -52,6 +52,7 @@
   <div class="pill" id="title-pill">The Pebble Shoreline</div>
   <div class="pill" id="count-pill">Prizes 0/22</div>
   <button class="pill" id="btn-unstuck" type="button" style="top:96px;left:10px;font-size:12px;cursor:pointer;">Unstuck</button>
+  <button class="pill" id="btn-leave-maze" type="button" style="top:132px;left:10px;font-size:12px;cursor:pointer;display:none;">Leave Maze</button>
   <div class="pill" id="toast"></div>
   <canvas id="minimap" width="168" height="126"></canvas>
   <div id="joy-zone"><div id="joy-ring"><div id="joy-knob"></div></div></div>
@@ -80,6 +81,7 @@
     <div style="font-style:italic;font-size:18px;margin:6px 0 12px;">Galava, the old stones</div>
     <div style="font-size:16px;line-height:1.5;">The walls remember the soldiers.<br>Tonight they hide six prizes.<br>Be careful of the hawks looking for a meal.<br>Sniff your way through.</div>
     <button id="fort-enter" style="margin-top:16px;background:#22304d;color:#f3e5c3;border:2px solid #7d6447;border-radius:999px;padding:12px 34px;font-family:Georgia,serif;font-size:19px;cursor:pointer;">Enter the Maze</button>
+    <button id="fort-back" style="margin-top:16px;margin-left:10px;background:#f3e5c3;color:#22304d;border:2px solid #7d6447;border-radius:999px;padding:12px 28px;font-family:Georgia,serif;font-size:19px;cursor:pointer;">Back to Meadow</button>
     <div style="margin-top:10px;font-size:13px;">Left thumb move · Right thumb look · Hold Glide to peek</div>
   </div>
 </div>
@@ -265,6 +267,7 @@
       fort.explored = s.fortExplored || {};
       fortIntroSeen = !!s.fortIntroSeen;
       document.getElementById('title-pill').textContent = regionNames[region];
+      document.getElementById('btn-leave-maze').style.display = region === 'fort' ? 'block' : 'none';
       document.getElementById('count-pill').textContent = 'Prizes ' + found + '/22';
       cam.x = Math.max(0, Math.min(WORLD_W - W / Z, player.x - W / Z / 2));
       cam.y = Math.max(0, Math.min(WORLD_H - H / Z, player.y - H / Z / 2));
@@ -376,9 +379,23 @@
   document.getElementById('welcome').addEventListener('pointerdown', function () {
     if (document.body.classList.contains('touch')) goFullscreen();
   });
+  function leaveMaze() {
+    region = 'meadow'; player.x = 2.32; player.y = 0.75;
+    player.glideHeight = 0; travelCool = 1.0;
+    fortIntroOpen = false;
+    document.getElementById('fort-intro').style.display = 'none';
+    document.getElementById('btn-leave-maze').style.display = 'none';
+    document.getElementById('title-pill').textContent = regionNames[region];
+    cam.x = Math.max(0, Math.min(WORLD_W - W / Z, player.x - W / Z / 2));
+    cam.y = 0;
+    saveGame();
+    toast('Borrans Meadow. The fort waits.');
+  }
+  document.getElementById('btn-leave-maze').addEventListener('click', leaveMaze);
+  document.getElementById('fort-back').addEventListener('click', leaveMaze);
   document.getElementById('btn-unstuck').addEventListener('click', function () {
     // Back to safe ground in current region, prizes kept.
-    if (region === 'fort') { fort.x = 10.5; fort.y = 17.4; fort.heading = -Math.PI / 2; }
+    if (region === 'fort') { fort.x = 10.5; fort.y = 17.4; fort.heading = -Math.PI / 2; fortIntroOpen = false; document.getElementById('fort-intro').style.display = 'none'; }
     else if (region === 'reedbeds') { player.x = 0.65; player.y = 1.30; }
     else if (region === 'meadow') { player.x = 2.0; player.y = 3.0; }
     else { player.x = 3.15; player.y = 2.55; }
@@ -516,6 +533,7 @@
         player.glideHeight = 0; player.gliding = false;
         if (wingGain && AC) wingGain.gain.setTargetAtTime(0, AC.currentTime, 0.05);
         document.getElementById('title-pill').textContent = regionNames[region];
+        document.getElementById('btn-leave-maze').style.display = 'block';
         if (!fortIntroSeen) {
           fortIntroOpen = true;
           var fi = document.getElementById('fort-intro');
