@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Tizzie Wizzie Alt Map Test</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#16203a;font-family:Georgia,serif}
+#game{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.pill{position:fixed;left:14px;top:14px;background:#f7efde;color:#22304d;border:2px solid #7d6447;
+border-radius:999px;padding:8px 16px;font-weight:bold;z-index:3}
+#hint{top:62px;font-size:14px}
+#glide{position:fixed;right:28px;bottom:28px;width:104px;height:104px;border-radius:50%;
+background:rgba(247,239,222,.92);border:3px solid #7d6447;color:#22304d;font-family:Georgia,serif;
+font-weight:bold;z-index:3;touch-action:none}
+#mini{position:fixed;right:14px;top:14px;width:220px;height:115px;border:3px solid #7d6447;
+border-radius:12px;z-index:3;background:#22304d}
+</style></head><body>
+<canvas id="game"></canvas>
+<div class="pill">Alt Map Test, Ambleside</div>
+<div class="pill" id="hint">WASD or left thumb. Hold Glide to fly.</div>
+<canvas id="mini" width="440" height="230"></canvas>
+<button id="glide">GLIDE</button>
+<script>
+var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+var mini=document.getElementById('mini'),mctx=mini.getContext('2d');
+var W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;
+canvas.width=W*DPR;canvas.height=H*DPR;}
+addEventListener('resize',resize);resize();
+var map=new Image();map.src='art/ambleside-map-AI-DISCLOSE.jpg';
+var sheet=new Image();sheet.src='art/tizzie-8way.png';
+var sheetUp=new Image();sheetUp.src='art/tizzie-8way-up.png';
+var WW=13.5,WH=7.07;
+var player={x:8.85,y:4.95,vx:0,vy:0,angle:-Math.PI/2,walk:0,glide:0};
+var cam={x:player.x-2,y:player.y-1};
+var keys={},joy=null,glideHeld=false;
+addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;
+if(e.key===' ')glideHeld=true;});
+addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;
+if(e.key===' ')glideHeld=false;});
+var glideBtn=document.getElementById('glide');
+glideBtn.addEventListener('pointerdown',function(e){e.preventDefault();glideHeld=true;});
+addEventListener('pointerup',function(){glideHeld=false;joy=null;});
+canvas.addEventListener('pointerdown',function(e){
+if(e.clientX<W*0.55)joy={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};});
+canvas.addEventListener('pointermove',function(e){
+if(joy&&e.pointerId===joy.id){joy.x=e.clientX;joy.y=e.clientY;}});
+function blocked(x,y){
+if(player.glide>0.5)return false;
+if(y>6.25&&x>5.2)return true;
+var dx=(x-1.15)/1.25,dy=(y-4.35)/1.15;
+if(dx*dx+dy*dy<1)return true;
+if(x>4.05&&x<5.35&&y>0.35&&y<2.45)return true;
+return false;}
+var last=performance.now();
+function frame(now){
+var dt=Math.min(0.05,(now-last)/1000);last=now;
+var ix=0,iy=0;
+if(keys.a||keys.arrowleft)ix-=1;if(keys.d||keys.arrowright)ix+=1;
+if(keys.w||keys.arrowup)iy-=1;if(keys.s||keys.arrowdown)iy+=1;
+if(joy){var jx=(joy.x-joy.x0)/55,jy=(joy.y-joy.y0)/55;
+var jm=Math.hypot(jx,jy);if(jm>0.18){ix=jx/Math.max(1,jm);iy=jy/Math.max(1,jm);}}
+var mag=Math.hypot(ix,iy);
+player.glide+=((glideHeld?1:0)-player.glide)*Math.min(1,dt*4);
+if(mag>0.05){
+ix/=Math.max(1,mag);iy/=Math.max(1,mag);
+player.angle=Math.atan2(iy,ix);
+var speed=0.72*(player.glide>0.5?1.35:1);
+var nx=player.x+ix*speed*dt,ny=player.y+iy*speed*dt*0.86;
+if(!blocked(nx,player.y))player.x=nx;
+if(!blocked(player.x,ny))player.y=ny;
+player.walk+=dt*7;player.vx=ix;player.vy=iy;
+}else{player.vx*=0.8;player.vy*=0.8;}
+player.x=Math.max(0.3,Math.min(WW-0.3,player.x));
+player.y=Math.max(0.35,Math.min(WH-0.2,player.y));
+var Z=H*0.44,vw=W/Z,vh=H/Z;
+var tx=player.x-vw/2+player.vx*0.34,ty=player.y-vh/2+player.vy*0.26;
+tx=Math.max(0,Math.min(WW-vw,tx));ty=Math.max(0,Math.min(WH-vh,ty));
+cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);
+ctx.setTransform(DPR,0,0,DPR,0,0);
+ctx.fillStyle='#16203a';ctx.fillRect(0,0,W,H);
+if(map.complete&&map.naturalWidth)
+ctx.drawImage(map,-cam.x*Z,-cam.y*Z,WW*Z,WH*Z);
+ctx.fillStyle='rgba(18,30,66,0.12)';ctx.fillRect(0,0,W,H);
+var sx=(player.x-cam.x)*Z,sy=(player.y-cam.y)*Z;
+var depth=0.68+0.45*(player.y/WH);
+var size=Z*0.40*depth*(1+player.glide*0.18);
+sy-=player.glide*Z*0.42;
+ctx.fillStyle='rgba(0,0,0,0.28)';
+ctx.beginPath();ctx.ellipse(sx,(player.y-cam.y)*Z+size*0.34,size*0.34,size*0.12,0,0,Math.PI*2);ctx.fill();
+if(sheet.complete&&sheet.naturalWidth){
+var row=Math.round(((player.angle+Math.PI/2)/(Math.PI/4)))%8;if(row<0)row+=8;
+var col=Math.floor(player.walk)%4;
+var cw=sheet.naturalWidth/4,ch=sheet.naturalHeight/8;
+var bob=mag>0.05?Math.abs(Math.sin(player.walk*2))*size*0.05:0;
+ctx.drawImage(sheet,col*cw,row*ch,cw,ch,sx-size/2,sy-size*0.72-bob,size,size*ch/cw);
+if(player.glide>0.05&&sheetUp.complete&&sheetUp.naturalWidth){
+ctx.globalAlpha=player.glide*(0.5+0.5*Math.sin(now*0.0075));
+ctx.drawImage(sheetUp,col*cw,row*ch,cw,ch,sx-size/2,sy-size*0.72-bob,size,size*ch/cw);
+ctx.globalAlpha=1;}
+}
+if(joy){ctx.strokeStyle='rgba(247,239,222,.8)';ctx.lineWidth=3;
+ctx.beginPath();ctx.arc(joy.x0,joy.y0,48,0,Math.PI*2);ctx.stroke();
+ctx.fillStyle='rgba(247,239,222,.85)';
+ctx.beginPath();ctx.arc(joy.x,joy.y,20,0,Math.PI*2);ctx.fill();}
+mctx.clearRect(0,0,440,230);
+if(map.complete&&map.naturalWidth)mctx.drawImage(map,0,0,440,230);
+mctx.strokeStyle='#c81e1e';mctx.lineWidth=3;
+mctx.strokeRect(cam.x/WW*440,cam.y/WH*230,vw/WW*440,vh/WH*230);
+mctx.fillStyle='#c81e1e';mctx.beginPath();
+mctx.arc(player.x/WW*440,player.y/WH*230,7,0,Math.PI*2);mctx.fill();
+requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+</script></body></html>
