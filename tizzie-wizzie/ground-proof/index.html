@@ -51,6 +51,7 @@
   <canvas id="game"></canvas>
   <div class="pill" id="title-pill">The Pebble Shoreline</div>
   <div class="pill" id="count-pill">Prizes 0/22</div>
+  <button class="pill" id="btn-unstuck" type="button" style="top:96px;left:10px;font-size:12px;cursor:pointer;">Unstuck</button>
   <div class="pill" id="toast"></div>
   <canvas id="minimap" width="168" height="126"></canvas>
   <div id="joy-zone"><div id="joy-ring"><div id="joy-knob"></div></div></div>
@@ -62,10 +63,11 @@
       <p>Two painted regions: the Pebble Shoreline and Borrans Meadow.
       The camera scrolls both ways. Follow the path north to the meadow,
       through the gate, and around the pond. Find 22 prizes.
-      Glide crosses water and walls.</p>
+      Glide crosses water and walls. Stuck anywhere, tap Unstuck. Walk back the way you came between places.</p>
       <p>Left thumb steers. Right thumb holds Glide to fly.
       Keys work too: WASD or arrows, hold Space to glide.</p>
       <button id="btn-begin" type="button">Begin Night Walk</button>
+      <button id="btn-fresh" type="button" style="margin-left:8px;">Start Fresh</button>
       <button id="btn-expand" type="button">Expand Full Screen</button>
       <p style="font-size:11px">Watercolor art created with AI.</p>
     </div>
@@ -374,6 +376,22 @@
   document.getElementById('welcome').addEventListener('pointerdown', function () {
     if (document.body.classList.contains('touch')) goFullscreen();
   });
+  document.getElementById('btn-unstuck').addEventListener('click', function () {
+    // Back to safe ground in current region, prizes kept.
+    if (region === 'fort') { fort.x = 10.5; fort.y = 17.4; fort.heading = -Math.PI / 2; }
+    else if (region === 'reedbeds') { player.x = 0.65; player.y = 1.30; }
+    else if (region === 'meadow') { player.x = 2.0; player.y = 3.0; }
+    else { player.x = 3.15; player.y = 2.55; }
+    player.glideHeight = 0; travelCool = 0.6;
+    cam.x = Math.max(0, Math.min(WORLD_W - W / Z, player.x - W / Z / 2));
+    cam.y = Math.max(0, Math.min(WORLD_H - H / Z, player.y - H / Z / 2));
+    saveGame();
+    toast('Back on safe ground, Tizzie.');
+  });
+  document.getElementById('btn-fresh').addEventListener('click', function () {
+    try { localStorage.removeItem('tizzie-ground-v1'); } catch (e) {}
+    location.reload();
+  });
   document.getElementById('btn-begin').addEventListener('click', function () {
     started = true; initAudio(); if (loadGame()) toast('Welcome back, Tizzie. The night remembers.');
     if (document.body.classList.contains('touch')) goFullscreen();
@@ -488,7 +506,7 @@
     player.y = Math.max(0.42, Math.min(WORLD_H - 0.18, player.y));
     travelCool = Math.max(0, travelCool - dt);
     if (travelCool === 0 && player.moving) {
-      if (region === 'shoreline' && player.y <= 0.44 && player.x > 3.05 && dy < -0.3) {
+      if (region === 'shoreline' && player.y <= 0.52 && player.x > 2.85 && dy < -0.3) {
         region = 'meadow'; player.x = 2.0; player.y = 3.05; travelCool = 1.2;
         cam.x = 1.3; cam.y = WORLD_H - H / Z;
         document.getElementById('title-pill').textContent = regionNames[region];
@@ -505,17 +523,17 @@
           if (fortPlate.complete) fi.style.backgroundImage = 'url(' + fortPlate.src + ')';
         } else toast('Ambleside Roman Fort. Mind the hawks.');
         markExplored();
-      } else if (region === 'shoreline' && player.x >= WORLD_W - 0.32 && dx > 0.3 && player.y > 0.9 && player.y < 2.1) {
+      } else if (region === 'shoreline' && player.x >= WORLD_W - 0.55 && dx > 0.3 && player.y > 0.7 && player.y < 2.3) {
         region = 'reedbeds'; player.x = 0.45; player.y = 1.30; travelCool = 1.2;
         cam.x = 0; cam.y = 0.55;
         document.getElementById('title-pill').textContent = regionNames[region];
         toast('Reed Beds. Mind the stream, cross by the bridge.');
-      } else if (region === 'reedbeds' && player.x <= 0.32 && dx < -0.3 && player.y > 0.9 && player.y < 1.8) {
+      } else if (region === 'reedbeds' && player.x <= 0.58 && dx < -0.3) {
         region = 'shoreline'; player.x = WORLD_W - 0.48; player.y = 1.55; travelCool = 1.2;
         cam.x = WORLD_W - W / Z; cam.y = 0.55;
         document.getElementById('title-pill').textContent = regionNames[region];
         toast('The Pebble Shoreline. Home is the hollow root.');
-      } else if (region === 'meadow' && player.y >= WORLD_H - 0.20 && player.x > 1.55 && player.x < 2.45 && dy > 0.3) {
+      } else if (region === 'meadow' && player.y >= WORLD_H - 0.32 && dy > 0.3) {
         region = 'shoreline'; player.x = 3.55; player.y = 0.68; travelCool = 1.2;
         cam.x = WORLD_W - W / Z; cam.y = 0;
         document.getElementById('title-pill').textContent = regionNames[region];
