@@ -95,7 +95,9 @@
 <script>
 (function () {
   'use strict';
-  var WORLD_W = 4.5, WORLD_H = 3.375; // painted ground, units of screen height
+  var WORLD_W = 4.5, WORLD_H = 3.375; // one tile, units of screen height
+  function curW() { return region === 'shoreline' ? 9.0 : WORLD_W; }
+  function curH() { return region === 'shoreline' ? 6.75 : WORLD_H; }
   var canvas = document.getElementById('game');
   var ctx = canvas.getContext('2d');
   var W = 0, H = 0, DPR = 1, Z = 400;
@@ -125,6 +127,7 @@
     } catch (e) { return img; }
   }
   var grounds = { meadow: loadImg('art/meadow.jpg'), shoreline: loadImg('art/shoreline.jpg'), reedbeds: loadImg('art/reedbeds.jpg') };
+  var shoreTiles = { nw: loadImg('art/shore-nw.jpg'), ne: loadImg('art/shore-ne.jpg'), sw: loadImg('art/shore-sw.jpg') };
   var wallTex = loadImg('art/fort-wall.jpg');
   var skyTex = loadImg('art/fort-sky.jpg');
   var grassTex = loadImg('art/fort-grass.jpg');
@@ -203,12 +206,12 @@
   var exploredGround = { shoreline: {}, meadow: {}, reedbeds: {} };
   function markGroundExplored() {
     if (!exploredGround[region]) return;
-    var gx = Math.floor(player.x / WORLD_W * 18), gy = Math.floor(player.y / WORLD_H * 14);
+    var gx = Math.floor(player.x / curW() * 18), gy = Math.floor(player.y / curH() * 14);
     for (var dy2 = -2; dy2 <= 2; dy2++) for (var dx2 = -2; dx2 <= 2; dx2++)
       if (Math.hypot(dx2, dy2) <= 2.4) exploredGround[region][(gx + dx2) + ',' + (gy + dy2)] = true;
   }
 
-  var player = { x: 3.15, y: 2.55, dir: 'left', facing: -1, moving: false,
+  var player = { x: 7.65, y: 5.93, dir: 'left', facing: -1, moving: false,
     walkPhase: 0, gliding: false, glideHeight: 0, lastStep: 0, angle: Math.PI, lean: 0, vx: 0, vy: 0 };
   var cam = { x: 1.1, y: 2.2 };
   var started = false, time = 0;
@@ -219,12 +222,12 @@
     { id:'m4', region:'meadow', x: 3.69, y: 0.68, name: 'Wrought Roman Nail', color: '#c4b8a6', got: false },
     { id:'m5', region:'meadow', x: 2.61, y: 2.77, name: 'Plump Garden Beetle', color: '#9cd6a8', got: false },
     { id:'m6', region:'meadow', x: 0.54, y: 2.87, name: 'Fallen Bramble Berry', color: '#bfa1eb', got: false },
-    { id:'s1', region:'shoreline', x: 1.70, y: 1.55, name: 'Roman Roof Tile', color: '#e0a184', got: false },
-    { id:'s2', region:'shoreline', x: 2.05, y: 2.35, name: 'Dewy Lake Snail', color: '#a8d8b9', got: false },
-    { id:'s3', region:'shoreline', x: 2.55, y: 0.55, name: 'Riverside Mint', color: '#8fd0a8', got: false },
-    { id:'s4', region:'shoreline', x: 0.72, y: 0.38, name: 'Pale Lake Shell', color: '#f0e0c8', got: false },
-    { id:'s5', region:'shoreline', x: 3.95, y: 1.40, name: 'Bramble Berry Cluster', color: '#bfa1eb', got: false },
-    { id:'s6', region:'shoreline', x: 1.20, y: 2.80, name: 'Bluebell Sprig', color: '#a8b8f0', got: false },
+    { id:'s1', region:'shoreline', x: 6.20, y: 4.93, name: 'Roman Roof Tile', color: '#e0a184', got: false },
+    { id:'s2', region:'shoreline', x: 6.55, y: 5.73, name: 'Dewy Lake Snail', color: '#a8d8b9', got: false },
+    { id:'s3', region:'shoreline', x: 7.05, y: 3.93, name: 'Riverside Mint', color: '#8fd0a8', got: false },
+    { id:'s4', region:'shoreline', x: 5.22, y: 3.76, name: 'Pale Lake Shell', color: '#f0e0c8', got: false },
+    { id:'s5', region:'shoreline', x: 8.45, y: 4.78, name: 'Bramble Berry Cluster', color: '#bfa1eb', got: false },
+    { id:'s6', region:'shoreline', x: 5.70, y: 6.18, name: 'Bluebell Sprig', color: '#a8b8f0', got: false },
     { id:'f1', region:'fort', x: 1.5, y: 1.5, name: 'Samian Ware Shard', color: '#e0a184', got: false },
     { id:'f2', region:'fort', x: 21.5, y: 1.5, name: 'Bronze Fibula Brooch', color: '#80d4c0', got: false },
     { id:'f3', region:'fort', x: 1.5, y: 17.5, name: 'Wild Thyme', color: '#9cd6a8', got: false },
@@ -235,8 +238,8 @@
     { id:'r2', region:'reedbeds', x: 0.75, y: 0.65, name: 'Water Mint', color: '#8fd0a8', got: false },
     { id:'r3', region:'reedbeds', x: 2.85, y: 2.85, name: 'Crumpet Crumbs', color: '#f0d8a8', got: false },
     { id:'r4', region:'reedbeds', x: 1.95, y: 1.30, name: 'Bridge Troll Toll Coin', color: '#80d4c0', got: false },
-    { id:'d1', region:'shoreline', x: 2.30, y: 1.95, name: 'Buried Roman Brooch Pin', color: '#e8c87a', got: false, buried: true },
-    { id:'d2', region:'shoreline', x: 3.85, y: 0.85, name: 'Buried Hazelnut Hoard', color: '#c89a6a', got: false, buried: true },
+    { id:'d1', region:'shoreline', x: 6.80, y: 5.33, name: 'Buried Roman Brooch Pin', color: '#e8c87a', got: false, buried: true },
+    { id:'d2', region:'shoreline', x: 8.35, y: 4.23, name: 'Buried Hazelnut Hoard', color: '#c89a6a', got: false, buried: true },
     { id:'d3', region:'meadow', x: 1.70, y: 2.35, name: 'Buried Picnic Cheese', color: '#f0d8a8', got: false, buried: true },
     { id:'d4', region:'meadow', x: 3.85, y: 2.95, name: 'Buried Bronze Button', color: '#80d4c0', got: false, buried: true },
     { id:'d5', region:'reedbeds', x: 2.45, y: 0.75, name: 'Buried Boathouse Nail', color: '#c4b8a6', got: false, buried: true },
@@ -246,19 +249,27 @@
     { region:'meadow', x: 0.65, y: 1.15, r: 0.20 }, { region:'meadow', x: 1.45, y: 0.95, r: 0.20 },
     { region:'meadow', x: 3.15, y: 1.05, r: 0.20 }, { region:'meadow', x: 0.35, y: 2.25, r: 0.20 },
     { region:'meadow', x: 2.95, y: 2.95, r: 0.20 }, { region:'meadow', x: 4.15, y: 2.45, r: 0.20 },
-    { region:'shoreline', x: 2.85, y: 2.05, r: 0.20 }, { region:'shoreline', x: 4.15, y: 0.75, r: 0.20 },
-    { region:'shoreline', x: 1.85, y: 2.95, r: 0.20 }
+    { region:'shoreline', x: 7.35, y: 5.43, r: 0.20 }, { region:'shoreline', x: 8.65, y: 4.13, r: 0.20 },
+    { region:'shoreline', x: 6.35, y: 6.33, r: 0.20 }
   ];
   function blocked(x, y) {
     if (player.glideHeight > 0.5) return false;
     if (region === 'shoreline') {
-      var onJetty = x > 0.42 && x < 1.42 && y > 0.02 && y < 0.46;
-      if (!onJetty && x < 1.40 - 0.27 * y) return true;
-      if (x > 2.68 && x < 3.52 && y > 1.26 && y < 1.50) return true;
-      if (Math.hypot(x - 2.95, y - 0.52) < 0.24) return true;
-      if (Math.hypot(x - 3.85, y - 1.08) < 0.28) return true;
-      if (Math.hypot(x - 3.60, y - 1.85) < 0.30) return true;
-      if (x > 3.62 && y > 2.38) return true;
+      if (x >= 4.5 && y >= 3.375) {
+        var lx = x - 4.5, ly = y - 3.375;
+        var onJetty = lx > 0.42 && lx < 1.42 && ly > 0.02 && ly < 0.46;
+        if (!onJetty && lx < 1.40 - 0.27 * ly) return true;
+        if (lx > 2.68 && lx < 3.52 && ly > 1.26 && ly < 1.50) return true;
+        if (Math.hypot(lx - 2.95, ly - 0.52) < 0.24) return true;
+        if (Math.hypot(lx - 3.85, ly - 1.08) < 0.28) return true;
+        if (Math.hypot(lx - 3.60, ly - 1.85) < 0.30) return true;
+        if (lx > 3.62 && ly > 2.38) return true;
+        return false;
+      }
+      if (x < 4.5) {
+        var onJettyNW = y < 3.375 && x > 0.35 && x < 2.05 && y > 1.05 && y < 1.55;
+        if (!onJettyNW && x < 1.55 - 0.12 * (y % 3.375)) return true;
+      }
       return false;
     }
     if (region === 'reedbeds') {
@@ -316,7 +327,7 @@
   }
   function saveGame() {
     try {
-      localStorage.setItem('tizzie-ground-v1', JSON.stringify({
+      localStorage.setItem('tizzie-ground-v2', JSON.stringify({
         region: region, x: player.x, y: player.y, angle: player.angle,
         got: prizes.filter(function (p) { return p.got; }).map(function (p) { return p.id; }),
         exploredGround: exploredGround, fortExplored: fort.explored, fortIntroSeen: fortIntroSeen
@@ -325,7 +336,7 @@
   }
   function loadGame() {
     try {
-      var s = JSON.parse(localStorage.getItem('tizzie-ground-v1') || 'null');
+      var s = JSON.parse(localStorage.getItem('tizzie-ground-v2') || 'null');
       if (!s) return false;
       region = s.region || 'shoreline';
       player.x = s.x; player.y = s.y; player.angle = s.angle || Math.PI;
@@ -336,8 +347,8 @@
       document.getElementById('title-pill').textContent = regionNames[region];
       document.getElementById('btn-leave-maze').style.display = region === 'fort' ? 'block' : 'none';
       document.getElementById('count-pill').textContent = 'Prizes ' + found + '/28';
-      cam.x = Math.max(0, Math.min(WORLD_W - W / Z, player.x - W / Z / 2));
-      cam.y = Math.max(0, Math.min(WORLD_H - H / Z, player.y - H / Z / 2));
+      cam.x = Math.max(0, Math.min(curW() - W / Z, player.x - W / Z / 2));
+      cam.y = Math.max(0, Math.min(curH() - H / Z, player.y - H / Z / 2));
       return true;
     } catch (e) { return false; }
   }
@@ -453,7 +464,7 @@
     document.getElementById('fort-intro').style.display = 'none';
     document.getElementById('btn-leave-maze').style.display = 'none';
     document.getElementById('title-pill').textContent = regionNames[region];
-    cam.x = Math.max(0, Math.min(WORLD_W - W / Z, player.x - W / Z / 2));
+    cam.x = Math.max(0, Math.min(curW() - W / Z, player.x - W / Z / 2));
     cam.y = 0;
     saveGame();
     toast('Borrans Meadow. The fort waits.');
@@ -469,15 +480,15 @@
     if (region === 'fort') { fort.x = 10.5; fort.y = 17.4; fort.heading = -Math.PI / 2; fortIntroOpen = false; document.getElementById('fort-intro').style.display = 'none'; }
     else if (region === 'reedbeds') { player.x = 0.65; player.y = 1.30; }
     else if (region === 'meadow') { player.x = 2.0; player.y = 3.0; }
-    else { player.x = 3.15; player.y = 2.55; }
+    else { player.x = 7.65; player.y = 5.93; }
     player.glideHeight = 0; travelCool = 0.6;
-    cam.x = Math.max(0, Math.min(WORLD_W - W / Z, player.x - W / Z / 2));
-    cam.y = Math.max(0, Math.min(WORLD_H - H / Z, player.y - H / Z / 2));
+    cam.x = Math.max(0, Math.min(curW() - W / Z, player.x - W / Z / 2));
+    cam.y = Math.max(0, Math.min(curH() - H / Z, player.y - H / Z / 2));
     saveGame();
     toast('Back on safe ground, Tizzie.');
   });
   document.getElementById('btn-fresh').addEventListener('click', function () {
-    try { localStorage.removeItem('tizzie-ground-v1'); } catch (e) {}
+    try { localStorage.removeItem('tizzie-ground-v2'); } catch (e) {}
     location.reload();
   });
   document.getElementById('btn-begin').addEventListener('click', function () {
@@ -590,11 +601,11 @@
     var stepVol = (player.moving && !player.gliding) ? 0.16 : 0;
     if (stepVol > 0 && stepAudio.paused) stepAudio.play().catch(function () {});
     stepAudio.volume += (stepVol - stepAudio.volume) * Math.min(1, dt * 5);
-    player.x = Math.max(0.30, Math.min(WORLD_W - 0.30, player.x));
-    player.y = Math.max(0.42, Math.min(WORLD_H - 0.18, player.y));
+    player.x = Math.max(0.30, Math.min(curW() - 0.30, player.x));
+    player.y = Math.max(0.42, Math.min(curH() - 0.18, player.y));
     travelCool = Math.max(0, travelCool - dt);
     if (travelCool === 0 && player.moving) {
-      if (region === 'shoreline' && player.y <= 0.52 && player.x > 2.85 && dy < -0.3) {
+      if (region === 'shoreline' && player.y <= 0.52 && player.x > 6.0 && player.x < 7.6 && dy < -0.3) {
         region = 'meadow'; player.x = 2.0; player.y = 3.05; travelCool = 1.2;
         cam.x = 1.3; cam.y = WORLD_H - H / Z;
         document.getElementById('title-pill').textContent = regionNames[region];
@@ -612,18 +623,18 @@
           if (fortPlate.complete) fi.style.backgroundImage = 'url(' + fortPlate.src + ')';
         } else toast('Ambleside Roman Fort. Mind the hawks.');
         markExplored();
-      } else if (region === 'shoreline' && player.x >= WORLD_W - 0.55 && dx > 0.3 && player.y > 0.7 && player.y < 2.3) {
+      } else if (region === 'shoreline' && player.x >= 8.45 && dx > 0.3 && player.y > 4.0 && player.y < 5.6) {
         region = 'reedbeds'; player.x = 0.45; player.y = 1.30; travelCool = 1.2;
         cam.x = 0; cam.y = 0.55;
         document.getElementById('title-pill').textContent = regionNames[region];
         toast('Reed Beds. Mind the stream, cross by the bridge.');
       } else if (region === 'reedbeds' && player.x <= 0.58 && dx < -0.3) {
-        region = 'shoreline'; player.x = WORLD_W - 0.48; player.y = 1.55; travelCool = 1.2;
-        cam.x = WORLD_W - W / Z; cam.y = 0.55;
+        region = 'shoreline'; player.x = 8.52; player.y = 4.93; travelCool = 1.2;
+        cam.x = 9.0 - W / Z; cam.y = 3.9;
         document.getElementById('title-pill').textContent = regionNames[region];
         toast('The Pebble Shoreline. Home is the hollow root.');
       } else if (region === 'meadow' && player.y >= WORLD_H - 0.32 && dy > 0.3) {
-        region = 'shoreline'; player.x = 3.55; player.y = 0.68; travelCool = 1.2;
+        region = 'shoreline'; player.x = 6.80; player.y = 0.68; travelCool = 1.2;
         cam.x = WORLD_W - W / Z; cam.y = 0;
         document.getElementById('title-pill').textContent = regionNames[region];
         toast('The Pebble Shoreline. Home is the hollow root.');
@@ -631,8 +642,8 @@
     }
 
     var viewW = W / Z, viewH = H / Z;
-    var camTX = Math.max(0, Math.min(WORLD_W - viewW, player.x - viewW / 2 + player.vx * 0.34));
-    var camTY = Math.max(0, Math.min(WORLD_H - viewH, player.y - viewH * 0.55 + player.vy * 0.26));
+    var camTX = Math.max(0, Math.min(curW() - viewW, player.x - viewW / 2 + player.vx * 0.34));
+    var camTY = Math.max(0, Math.min(curH() - viewH, player.y - viewH * 0.55 + player.vy * 0.26));
     cam.x += (camTX - cam.x) * Math.min(1, dt * 3.4);
     cam.y += (camTY - cam.y) * Math.min(1, dt * 3.4);
 
@@ -1023,7 +1034,7 @@
     prizes.forEach(function (pr) {
       if (pr.got || pr.region !== region) return;
       m.fillStyle = '#b8860b';
-      m.beginPath(); m.arc(pr.x / WORLD_W * 168, pr.y / WORLD_H * 126, 3, 0, Math.PI * 2); m.fill();
+      m.beginPath(); m.arc(pr.x / curW() * 168, pr.y / curH() * 126, 3, 0, Math.PI * 2); m.fill();
     });
     m.strokeStyle = 'rgba(44,33,23,0.55)'; m.lineWidth = 1.5;
     if (region === 'reedbeds') {
@@ -1041,19 +1052,19 @@
         if (!exploredGround[region][fx3 + ',' + fy3])
           m.fillRect(fx3 * 168 / 18, fy3 * 126 / 14, 168 / 18, 126 / 14);
     }
-    m.strokeRect(cam.x / WORLD_W * 168, cam.y / WORLD_H * 126,
-      (W / Z) / WORLD_W * 168, (H / Z) / WORLD_H * 126);
+    m.strokeRect(cam.x / curW() * 168, cam.y / curH() * 126,
+      (W / Z) / curW() * 168, (H / Z) / curH() * 126);
     m.fillStyle = '#2f3f59';
-    m.beginPath(); m.arc(player.x / WORLD_W * 168, player.y / WORLD_H * 126, 5, 0, Math.PI * 2); m.fill();
+    m.beginPath(); m.arc(player.x / curW() * 168, player.y / curH() * 126, 5, 0, Math.PI * 2); m.fill();
     m.fillStyle = '#f7efde';
-    m.beginPath(); m.arc(player.x / WORLD_W * 168, player.y / WORLD_H * 126, 2.2, 0, Math.PI * 2); m.fill();
+    m.beginPath(); m.arc(player.x / curW() * 168, player.y / curH() * 126, 2.2, 0, Math.PI * 2); m.fill();
   }
 
   function drawPrize(pr) {
     var sx = (pr.x - cam.x) * Z, sy = (pr.y - cam.y) * Z;
     if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) return;
     var bob = Math.sin(time * 2.2 + pr.x * 5) * H * 0.008;
-    var r = Z * 0.052 * (0.75 + 0.35 * (pr.y / WORLD_H));
+    var r = Z * 0.052 * (0.75 + 0.35 * (pr.y / curH()));
     var glow = ctx.createRadialGradient(sx, sy + bob, r * 0.2, sx, sy + bob, r * 2.4);
     glow.addColorStop(0, 'rgba(245,217,138,0.55)'); glow.addColorStop(1, 'rgba(245,217,138,0)');
     ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, sy + bob, r * 2.4, 0, Math.PI * 2); ctx.fill();
@@ -1092,7 +1103,7 @@
 
   function drawPlayer() {
     var px = (player.x - cam.x) * Z, py = (player.y - cam.y) * Z;
-    var depth = 0.68 + 0.45 * (player.y / WORLD_H);
+    var depth = 0.68 + 0.45 * (player.y / curH());
     var s = Z * 0.115 * depth;
     var lift = player.glideHeight * H * 0.16;
     var hover = player.gliding ? Math.sin(time * 5) * H * 0.008 : 0;
@@ -1156,7 +1167,16 @@
     if (region === 'fort') { drawFort(); return; }
     ctx.fillStyle = '#16203a'; ctx.fillRect(0, 0, W, H);
     var ground = grounds[region];
-    if (ground.complete && ground.naturalWidth) {
+    if (region === 'shoreline') {
+      var tileDraw = [
+        [shoreTiles.nw, 0, 0], [shoreTiles.ne, 4.5, 0],
+        [shoreTiles.sw, 0, 3.375], [ground, 4.5, 3.375]
+      ];
+      tileDraw.forEach(function (t) {
+        if (t[0].complete && t[0].naturalWidth)
+          ctx.drawImage(t[0], (t[1] - cam.x) * Z, (t[2] - cam.y) * Z, WORLD_W * Z, WORLD_H * Z);
+      });
+    } else if (ground.complete && ground.naturalWidth) {
       ctx.drawImage(ground, -cam.x * Z, -cam.y * Z, WORLD_W * Z, WORLD_H * Z);
     }
     ctx.fillStyle = 'rgba(18,30,66,0.16)'; ctx.fillRect(0, 0, W, H);
@@ -1242,8 +1262,8 @@
         region = 'reedbeds'; player.x = 2.6; player.y = 1.9;
         document.getElementById('title-pill').textContent = regionNames[region];
       } else if (location.search.indexOf('jetty=1') >= 0) { player.x = 1.55; player.y = 0.75; player.dir = 'left'; }
-      cam.x = Math.max(0, Math.min(WORLD_W - W / Z, player.x - W / Z / 2));
-      cam.y = Math.max(0, Math.min(WORLD_H - H / Z, player.y - H / Z * 0.55));
+      cam.x = Math.max(0, Math.min(curW() - W / Z, player.x - W / Z / 2));
+      cam.y = Math.max(0, Math.min(curH() - H / Z, player.y - H / Z * 0.55));
       drawMinimap();
     }, 600);
   }
