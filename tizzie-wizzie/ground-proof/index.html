@@ -50,21 +50,22 @@
 <div id="stage">
   <canvas id="game"></canvas>
   <div class="pill" id="title-pill">The Pebble Shoreline</div>
-  <div class="pill" id="count-pill">Prizes 0/22</div>
+  <div class="pill" id="count-pill">Prizes 0/28</div>
   <button class="pill" id="btn-unstuck" type="button" style="top:96px;left:10px;font-size:12px;cursor:pointer;">Unstuck</button>
   <button class="pill" id="btn-leave-maze" type="button" style="top:132px;left:10px;font-size:12px;cursor:pointer;display:none;">Leave Maze</button>
   <div class="pill" id="toast"></div>
   <canvas id="minimap" width="168" height="126"></canvas>
   <div id="joy-zone"><div id="joy-ring"><div id="joy-knob"></div></div></div>
   <button id="btn-glide" type="button">GLIDE<small>hold to fly</small></button>
+  <button id="btn-sniff" type="button" style="position:absolute;right:34px;bottom:min(160px,38vh);z-index:6;width:76px;height:76px;border-radius:50%;background:rgba(247,239,222,0.88);border:2px solid #7d6447;font-family:Georgia,serif;font-weight:bold;color:#22304d;cursor:pointer;">SNIFF</button>
   <div id="welcome">
     <div class="card">
       <h1>Night at Ambleside</h1>
       <p><em>Painted ground world</em></p>
       <p>Two painted regions: the Pebble Shoreline and Borrans Meadow.
       The camera scrolls both ways. Follow the path north to the meadow,
-      through the gate, and around the pond. Find 22 prizes.
-      Glide crosses water and walls. Stuck anywhere, tap Unstuck. Walk back the way you came between places.</p>
+      through the gate, and around the pond. Find 28 prizes.
+      Glide crosses water and walls. Sniff finds scent trails and buried prizes. Stuck anywhere, tap Unstuck. Walk back the way you came between places.</p>
       <p>Left thumb steers. Right thumb holds Glide to fly.
       Keys work too: WASD or arrows, hold Space to glide.</p>
       <button id="btn-begin" type="button">Begin Night Walk</button>
@@ -208,7 +209,13 @@
     { id:'r1', region:'reedbeds', x: 3.35, y: 1.05, name: 'Boathouse Lantern Key', color: '#e8c87a', got: false },
     { id:'r2', region:'reedbeds', x: 0.75, y: 0.65, name: 'Water Mint', color: '#8fd0a8', got: false },
     { id:'r3', region:'reedbeds', x: 2.85, y: 2.85, name: 'Crumpet Crumbs', color: '#f0d8a8', got: false },
-    { id:'r4', region:'reedbeds', x: 1.95, y: 1.30, name: 'Bridge Troll Toll Coin', color: '#80d4c0', got: false }
+    { id:'r4', region:'reedbeds', x: 1.95, y: 1.30, name: 'Bridge Troll Toll Coin', color: '#80d4c0', got: false },
+    { id:'d1', region:'shoreline', x: 2.30, y: 1.95, name: 'Buried Roman Brooch Pin', color: '#e8c87a', got: false, buried: true },
+    { id:'d2', region:'shoreline', x: 3.85, y: 0.85, name: 'Buried Hazelnut Hoard', color: '#c89a6a', got: false, buried: true },
+    { id:'d3', region:'meadow', x: 1.70, y: 2.35, name: 'Buried Picnic Cheese', color: '#f0d8a8', got: false, buried: true },
+    { id:'d4', region:'meadow', x: 3.85, y: 2.95, name: 'Buried Bronze Button', color: '#80d4c0', got: false, buried: true },
+    { id:'d5', region:'reedbeds', x: 2.45, y: 0.75, name: 'Buried Boathouse Nail', color: '#c4b8a6', got: false, buried: true },
+    { id:'d6', region:'reedbeds', x: 3.95, y: 2.45, name: 'Buried Crumpet Tin', color: '#e0a184', got: false, buried: true }
   ];
   var bushes = [
     { region:'meadow', x: 0.65, y: 1.15, r: 0.20 }, { region:'meadow', x: 1.45, y: 0.95, r: 0.20 },
@@ -247,6 +254,41 @@
     return false;
   }
   var found = 0;
+  var sniffT = 0, sniffTarget = null;
+  function doSniff() {
+    sniffT = 2.6;
+    chime();
+    if (region === 'fort') {
+      var best = null, bd = 1e9;
+      prizes.forEach(function (p) {
+        if (p.got || p.region !== 'fort') return;
+        var d = Math.hypot(fort.x - p.x, fort.y - p.y);
+        if (d < bd) { bd = d; best = p; }
+      });
+      sniffTarget = best;
+      if (best) {
+        var ang = Math.atan2(best.y - fort.y, best.x - fort.x) - fort.heading;
+        var dirWord = Math.abs(ang) < 0.7 ? 'ahead' : (ang > 0 ? 'to your right' : 'to your left');
+        if (Math.abs(ang) > 2.4) dirWord = 'behind you';
+        toast('Sniff... ' + best.name + ' scent, ' + dirWord + '.');
+      } else toast('Sniff... the maze smells of moss and old stones.');
+      return;
+    }
+    var best2 = null, bd2 = 1e9;
+    prizes.forEach(function (p) {
+      if (p.got || p.region !== region) return;
+      var d = Math.hypot(player.x - p.x, player.y - p.y);
+      if (d < bd2) { bd2 = d; best2 = p; }
+    });
+    sniffTarget = best2;
+    if (best2 && best2.buried && bd2 < 0.55) {
+      best2.got = true; found++; chime();
+      document.getElementById('count-pill').textContent = 'Prizes ' + found + '/28';
+      toast('Dig dig dig... Found: ' + best2.name);
+      saveGame();
+    } else if (best2) toast('Sniff... follow the scent dots to ' + best2.name + (best2.buried ? '. Buried, sniff again close.' : '.'));
+    else toast('Sniff... only night air and wet grass.');
+  }
   function saveGame() {
     try {
       localStorage.setItem('tizzie-ground-v1', JSON.stringify({
@@ -268,7 +310,7 @@
       fortIntroSeen = !!s.fortIntroSeen;
       document.getElementById('title-pill').textContent = regionNames[region];
       document.getElementById('btn-leave-maze').style.display = region === 'fort' ? 'block' : 'none';
-      document.getElementById('count-pill').textContent = 'Prizes ' + found + '/22';
+      document.getElementById('count-pill').textContent = 'Prizes ' + found + '/28';
       cam.x = Math.max(0, Math.min(WORLD_W - W / Z, player.x - W / Z / 2));
       cam.y = Math.max(0, Math.min(WORLD_H - H / Z, player.y - H / Z / 2));
       return true;
@@ -393,6 +435,7 @@
   }
   document.getElementById('btn-leave-maze').addEventListener('click', leaveMaze);
   document.getElementById('fort-back').addEventListener('click', leaveMaze);
+  document.getElementById('btn-sniff').addEventListener('click', doSniff);
   document.getElementById('btn-unstuck').addEventListener('click', function () {
     // Back to safe ground in current region, prizes kept.
     if (region === 'fort') { fort.x = 10.5; fort.y = 17.4; fort.heading = -Math.PI / 2; fortIntroOpen = false; document.getElementById('fort-intro').style.display = 'none'; }
@@ -424,7 +467,7 @@
     toastTimer = setTimeout(function () { el.style.opacity = '0'; }, 2600);
   }
 
-  window.addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; });
+  window.addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; if (e.key.toLowerCase() === 'e' && started) doSniff(); });
   window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
 
   var joyZone = document.getElementById('joy-zone');
@@ -570,11 +613,11 @@
     }
 
     prizes.forEach(function (p) {
-      if (p.got || p.region !== region) return;
+      if (p.got || p.region !== region || p.buried) return;
       if (Math.hypot(player.x - p.x, player.y - p.y) < 0.20) {
         p.got = true; found++; chime();
-        document.getElementById('count-pill').textContent = 'Prizes ' + found + '/22';
-        toast(found === 22 ? 'All 22 prizes. The night walk is complete.' : 'Found: ' + p.name);
+        document.getElementById('count-pill').textContent = 'Prizes ' + found + '/28';
+        toast(found === 28 ? 'All 28 prizes. The night walk is complete.' : 'Found: ' + p.name);
       }
     });
     drawMinimap();
@@ -687,8 +730,8 @@
       if (p.got || p.region !== 'fort') return;
       if (Math.hypot(fort.x - p.x, fort.y - p.y) < 0.55) {
         p.got = true; found++; chime();
-        document.getElementById('count-pill').textContent = 'Prizes ' + found + '/22';
-        toast(found === 22 ? 'All 22 prizes. The night walk is complete.' : 'Found: ' + p.name);
+        document.getElementById('count-pill').textContent = 'Prizes ' + found + '/28';
+        toast(found === 28 ? 'All 28 prizes. The night walk is complete.' : 'Found: ' + p.name);
       }
     });
     travelCool = Math.max(0, travelCool - dt);
@@ -1082,12 +1125,41 @@
 
     // Depth sorted: prizes, bushes, Tizzie by ground position.
     var ents = [];
-    prizes.forEach(function (pr) { if (!pr.got && pr.region === region) ents.push({ y: pr.y, fn: function () { drawPrize(pr); } }); });
+    prizes.forEach(function (pr) { if (!pr.got && pr.region === region && !pr.buried) ents.push({ y: pr.y, fn: function () { drawPrize(pr); } }); });
     bushes.forEach(function (b) { if (b.region === region) ents.push({ y: b.y, fn: function () { drawBush(b); } }); });
     ents.push({ y: player.y, fn: drawPlayer });
     ents.sort(function (a, b) { return a.y - b.y; });
     ents.forEach(function (e) { e.fn(); });
 
+    if (sniffT > 0) {
+      sniffT -= 0.016;
+      var pxS = (player.x - cam.x) * Z, pyS = (player.y - cam.y) * Z;
+      for (var ring = 0; ring < 3; ring++) {
+        var rr = ((2.6 - sniffT) * 0.55 + ring * 0.22) % 0.9;
+        ctx.strokeStyle = 'rgba(250,230,160,' + (0.55 * (1 - rr / 0.9)).toFixed(2) + ')';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(pxS, pyS, rr * Z, rr * Z * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (sniffTarget && !sniffTarget.got && sniffTarget.region === region) {
+        for (var dot = 1; dot <= 7; dot++) {
+          var fx = player.x + (sniffTarget.x - player.x) * dot / 8;
+          var fy = player.y + (sniffTarget.y - player.y) * dot / 8;
+          var bob = Math.sin(time * 6 - dot) * 0.03;
+          ctx.fillStyle = 'rgba(255,233,168,' + (0.35 + 0.5 * dot / 7).toFixed(2) + ')';
+          ctx.beginPath();
+          ctx.arc((fx - cam.x) * Z, (fy + bob - cam.y) * Z, 3 + dot * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      prizes.forEach(function (p) {
+        if (!p.buried || p.got || p.region !== region) return;
+        var sxD = (p.x - cam.x) * Z, syD = (p.y - cam.y) * Z;
+        ctx.fillStyle = 'rgba(90,70,45,0.85)';
+        ctx.beginPath(); ctx.ellipse(sxD, syD, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,240,190,' + (0.5 + 0.5 * Math.sin(time * 8 + p.x)).toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(sxD, syD - 8, 3, 0, Math.PI * 2); ctx.fill();
+      });
+    }
     fireflies.forEach(function (f) {
       var sx = (f.x + Math.sin(time * f.sp + f.ph) * 0.03 - cam.x) * Z;
       var sy = (f.y + Math.cos(time * f.sp * 0.8 + f.ph) * 0.02 - cam.y) * Z;
