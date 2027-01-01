@@ -412,6 +412,8 @@
         toast('Borrans Meadow. The gate is north.');
       } else if (region === 'meadow' && player.y <= 0.44 && player.x > 1.85 && player.x < 2.80 && dy < -0.3) {
         region = 'fort'; fort.x = 10.5; fort.y = 17.4; fort.heading = -Math.PI / 2; travelCool = 1.2;
+        player.glideHeight = 0; player.gliding = false;
+        if (wingGain && AC) wingGain.gain.setTargetAtTime(0, AC.currentTime, 0.05);
         document.getElementById('title-pill').textContent = regionNames[region];
         if (!fortIntroSeen) {
           fortIntroOpen = true;
@@ -546,6 +548,7 @@
       fort.peekT = 0;
     }
     fort.peek += ((wantPeek ? 1 : 0) - fort.peek) * Math.min(1, dt * (wantPeek ? 2.6 : 6));
+    if (wingGain && AC) wingGain.gain.setTargetAtTime(fort.peek * 0.03, AC.currentTime, 0.1);
     markExplored();
     prizes.forEach(function (p) {
       if (p.got || p.region !== 'fort') return;
@@ -592,7 +595,7 @@
       }
       ctx.globalAlpha = 1;
     }
-    var horizon = H * (0.52 + fort.peek * 0.20);
+    var horizon = H * (0.52 + fort.peek * 0.36);
     var fov = 1.15;
     var cols = Math.ceil(W / 3);
     var zbuf = [];
@@ -614,7 +617,7 @@
       var dist = side === 0 ? sdx - ddx : sdy - ddy;
       dist = Math.max(0.05, dist * Math.cos(ang - fort.heading));
       zbuf[i] = dist;
-      var wallH = H * (0.44 - fort.peek * 0.27) / dist;
+      var wallH = H * (0.44 - fort.peek * 0.37) / dist;
       var top = horizon - wallH * 0.58;
       var hit = side === 0 ? fort.y + (sdx - ddx) * dy : fort.x + (sdy - ddy) * dx;
       var texX = (hit - Math.floor(hit));
@@ -655,15 +658,17 @@
       var col = Math.max(0, Math.min(cols - 1, Math.floor(sx2 / 3)));
       var occluded = zbuf[col] < s.dist - 0.2;
       if (occluded && fort.peek < 0.35) return;
-      var r2 = H * 0.10 / Math.max(0.4, s.dist);
-      var sy2 = horizon + H * 0.16 / Math.max(0.4, s.dist) + Math.sin(time * 2.2 + s.p.x) * r2 * 0.15;
+      var r2 = H * (0.10 + fort.peek * 0.10) / Math.max(0.4, s.dist);
+      var sy2 = horizon + H * 0.16 / Math.max(0.4, s.dist) - fort.peek * H * 0.10 + Math.sin(time * 2.2 + s.p.x) * r2 * 0.15;
       var glow = ctx.createRadialGradient(sx2, sy2, r2 * 0.2, sx2, sy2, r2 * 2.4);
-      glow.addColorStop(0, 'rgba(245,217,138,0.6)'); glow.addColorStop(1, 'rgba(245,217,138,0)');
+      glow.addColorStop(0, 'rgba(245,217,138,' + (0.6 + fort.peek * 0.4).toFixed(2) + ')'); glow.addColorStop(1, 'rgba(245,217,138,0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx2, sy2, r2 * 2.4, 0, Math.PI * 2); ctx.fill();
       if (occluded) {
         // Glow only, seen over the walls from up high.
-        ctx.globalAlpha = fort.peek;
-        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx2, sy2, r2 * 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = Math.min(1, fort.peek * 1.4);
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx2, sy2, r2 * 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe9a8';
+        ctx.beginPath(); ctx.arc(sx2, sy2, r2 * 0.45, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1; return;
       }
       ctx.fillStyle = s.p.color; ctx.strokeStyle = '#7d6447'; ctx.lineWidth = 2;
@@ -742,7 +747,7 @@
       var cw = dirsSheet.width / 4, ch = dirsSheet.height / 4;
       var bob = player.moving ? Math.abs(Math.sin(player.walkPhase)) * -H * 0.012 : 0;
       ctx.drawImage(dirsSheet, frame * cw, 1 * ch, cw, ch,
-        W / 2 - size / 2, H - size * 0.86 + bob - fort.peek * H * 0.30, size, size);
+        W / 2 - size / 2, H - size * 0.86 + bob - fort.peek * H * 0.58, size, size);
     }
     var vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 1.05);
     vg.addColorStop(0, 'rgba(8,12,22,0)'); vg.addColorStop(1, 'rgba(8,12,22,0.34)');
