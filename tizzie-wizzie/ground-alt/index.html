@@ -27,6 +27,9 @@ function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=inne
 canvas.width=W*DPR;canvas.height=H*DPR;}
 addEventListener('resize',resize);resize();
 var map=new Image();map.src='art/ambleside-map-AI-DISCLOSE.jpg';
+var tiles=[];
+for(var tr=0;tr<3;tr++){tiles.push([]);for(var tc=0;tc<3;tc++){
+var timg=new Image();timg.src='art/cell-'+(tc+1)+(tr+1)+'.jpg';tiles[tr].push(timg);}}
 var sheet=new Image();sheet.src='art/tizzie-8way.png';
 var sheetUp=new Image();sheetUp.src='art/tizzie-8way-up.png';
 var WW=40.5,WH=21.21;
@@ -78,8 +81,12 @@ tx=Math.max(0,Math.min(WW-vw,tx));ty=Math.max(0,Math.min(WH-vh,ty));
 cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);
 ctx.setTransform(DPR,0,0,DPR,0,0);
 ctx.fillStyle='#16203a';ctx.fillRect(0,0,W,H);
-if(map.complete&&map.naturalWidth)
-ctx.drawImage(map,-cam.x*Z,-cam.y*Z,WW*Z,WH*Z);
+var colX=[0,0.42,0.68,1],rowY=[0,0.40,0.78,1];
+for(var tr2=0;tr2<3;tr2++)for(var tc2=0;tc2<3;tc2++){
+var tile=tiles[tr2][tc2];
+if(tile.complete&&tile.naturalWidth)
+ctx.drawImage(tile,(colX[tc2]*WW-cam.x)*Z,(rowY[tr2]*WH-cam.y)*Z,
+(colX[tc2+1]-colX[tc2])*WW*Z,(rowY[tr2+1]-rowY[tr2])*WH*Z);}
 ctx.fillStyle='rgba(18,30,66,0.12)';ctx.fillRect(0,0,W,H);
 var sx=(player.x-cam.x)*Z,sy=(player.y-cam.y)*Z;
 var depth=0.68+0.45*(player.y/WH);
