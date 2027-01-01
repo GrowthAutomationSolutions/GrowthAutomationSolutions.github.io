@@ -1214,6 +1214,40 @@
     } else if (ground.complete && ground.naturalWidth) {
       ctx.drawImage(ground, -cam.x * Z, -cam.y * Z, WORLD_W * Z, WORLD_H * Z);
     }
+    if (region === 'shoreline' || region === 'meadow') {
+      var seamTones = ['rgba(30,52,36,0.96)','rgba(42,70,44,0.96)','rgba(56,88,52,0.94)'];
+      var seamBush = function (wx, wy, seed) {
+        var sxS = (wx - cam.x) * Z, syS = (wy - cam.y) * Z;
+        if (sxS < -90 || sxS > W + 90 || syS < -90 || syS > H + 90) return;
+        var rS = Z * 0.19;
+        for (var iS = 0; iS < 6; iS++) {
+          var aS = seed + iS / 6 * Math.PI * 2;
+          ctx.fillStyle = seamTones[iS % 3];
+          ctx.beginPath();
+          ctx.ellipse(sxS + Math.cos(aS) * rS * 0.45, syS + Math.sin(aS) * rS * 0.28,
+            rS * 0.66, rS * 0.48, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(240,230,200,0.8)';
+        ctx.beginPath(); ctx.arc(sxS - rS * 0.3, syS - rS * 0.2, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sxS + rS * 0.35, syS + rS * 0.1, 2, 0, Math.PI * 2); ctx.fill();
+      };
+      if (region === 'shoreline') {
+        for (var sy2 = 0.15; sy2 < 6.75; sy2 += 0.28) {
+          if (Math.abs(sy2 - 3.375) < 0.32) continue;
+          seamBush(4.5 + Math.sin(sy2 * 7.3) * 0.06, sy2, sy2 * 3.1);
+        }
+        for (var sx2 = 0.15; sx2 < 9.0; sx2 += 0.28) {
+          if (sx2 > 6.2 && sx2 < 7.3) continue;
+          seamBush(sx2, 3.375 + Math.cos(sx2 * 6.1) * 0.06, sx2 * 2.7);
+        }
+      } else {
+        for (var sx3 = 0.15; sx3 < 4.5; sx3 += 0.28) {
+          if (sx3 > 1.9 && sx3 < 2.7) continue;
+          seamBush(sx3, 3.375 + Math.cos(sx3 * 6.1) * 0.06, sx3 * 2.7);
+        }
+      }
+    }
     ctx.fillStyle = 'rgba(18,30,66,0.16)'; ctx.fillRect(0, 0, W, H);
 
     // Depth sorted: prizes, bushes, Tizzie by ground position.
