@@ -75,7 +75,7 @@ player.walk+=dt*7;player.vx=ix;player.vy=iy;
 }else{player.vx*=0.8;player.vy*=0.8;}
 player.x=Math.max(0.3,Math.min(WW-0.3,player.x));
 player.y=Math.max(0.35,Math.min(WH-0.2,player.y));
-var Z=H*0.44,vw=W/Z,vh=H/Z;
+var Z=H*0.27,vw=W/Z,vh=H/Z;
 var tx=player.x-vw/2+player.vx*0.34,ty=player.y-vh/2+player.vy*0.26;
 tx=Math.max(0,Math.min(WW-vw,tx));ty=Math.max(0,Math.min(WH-vh,ty));
 cam.x+=(tx-cam.x)*Math.min(1,dt*4);cam.y+=(ty-cam.y)*Math.min(1,dt*4);
