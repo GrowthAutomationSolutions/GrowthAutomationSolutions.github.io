@@ -148,13 +148,14 @@
     '#..#.....#.............#',
     '########################'
   ];
-  var fort = { x: 10.5, y: 17.5, heading: -Math.PI / 2, peek: 0, explored: {} };
+  var fort = { x: 10.5, y: 17.5, heading: -Math.PI / 2, peek: 0, explored: {},
+               peekT: 0, hawkAt: -1, hawkWarn: 0, peekLock: 0 };
   function fortCell(x, y) {
     if (x < 0 || y < 0 || x >= 24 || y >= 19) return '#';
     return FORT[Math.floor(y)][Math.floor(x)];
   }
   function markExplored() {
-    var r = fort.peek > 0.5 ? 4 : 2;
+    var r = 2 + Math.round(fort.peek * 6);
     for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
       var cx = Math.floor(fort.x) + dx, cy = Math.floor(fort.y) + dy;
       if (cx >= 0 && cy >= 0 && cx < 24 && cy < 19 && Math.hypot(dx, dy) <= r + 0.4)
@@ -268,6 +269,24 @@
       g.gain.exponentialRampToValueAtTime(0.06, t + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
       o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.75);
+    });
+  }
+
+  function hawkScreech() {
+    if (!AC) return;
+    var t = AC.currentTime;
+    [0, 0.28].forEach(function (off) {
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(2400, t + off);
+      o.frequency.exponentialRampToValueAtTime(1150, t + off + 0.22);
+      var f = AC.createBiquadFilter(); f.type = 'bandpass';
+      f.frequency.value = 1900; f.Q.value = 3;
+      g.gain.setValueAtTime(0.0001, t + off);
+      g.gain.exponentialRampToValueAtTime(0.09, t + off + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.26);
+      o.connect(f); f.connect(g); g.connect(AC.destination);
+      o.start(t + off); o.stop(t + off + 0.3);
     });
   }
 
@@ -504,7 +523,29 @@
     var r = 0.22;
     if (fortCell(fort.x + mx + Math.sign(mx) * r, fort.y) === '.') fort.x += mx;
     if (fortCell(fort.x, fort.y + my + Math.sign(my) * r) === '.') fort.y += my;
-    fort.peek += ((glideHeld || keys[' '] || keys['shift'] ? 1 : 0) - fort.peek) * Math.min(1, dt * 5);
+    var wantPeek = (glideHeld || keys[' '] || keys['shift']) && fort.peekLock <= 0;
+    fort.peekLock = Math.max(0, fort.peekLock - dt);
+    fort.hawkWarn = Math.max(0, fort.hawkWarn - dt);
+    if (wantPeek && fort.peekT === 0) {
+      // Hawk may or may not be overhead this peek.
+      fort.hawkAt = Math.random() < 0.45 ? -1 : 1.5 + Math.random() * 1.9;
+    }
+    if (wantPeek) {
+      fort.peekT += dt;
+      if (fort.hawkAt > 0 && fort.peekT >= fort.hawkAt) {
+        fort.hawkWarn = 1.4; fort.peekLock = 2.2; fort.peekT = 0; fort.hawkAt = -1;
+        hawkScreech();
+        toast('Hawk overhead. Down, Tizzie, down.');
+        wantPeek = false;
+      } else if (fort.peekT > 4.2) {
+        fort.peekLock = 1.2; fort.peekT = 0;
+        toast('Wings tired. Rest a moment.');
+        wantPeek = false;
+      }
+    } else if (!wantPeek && fort.peekT > 0 && fort.hawkWarn === 0) {
+      fort.peekT = 0;
+    }
+    fort.peek += ((wantPeek ? 1 : 0) - fort.peek) * Math.min(1, dt * (wantPeek ? 2.6 : 6));
     markExplored();
     prizes.forEach(function (p) {
       if (p.got || p.region !== 'fort') return;
@@ -551,7 +592,7 @@
       }
       ctx.globalAlpha = 1;
     }
-    var horizon = H * (0.52 + fort.peek * 0.10);
+    var horizon = H * (0.52 + fort.peek * 0.20);
     var fov = 1.15;
     var cols = Math.ceil(W / 3);
     var zbuf = [];
@@ -573,7 +614,7 @@
       var dist = side === 0 ? sdx - ddx : sdy - ddy;
       dist = Math.max(0.05, dist * Math.cos(ang - fort.heading));
       zbuf[i] = dist;
-      var wallH = H * (0.44 - fort.peek * 0.14) / dist;
+      var wallH = H * (0.44 - fort.peek * 0.27) / dist;
       var top = horizon - wallH * 0.58;
       var hit = side === 0 ? fort.y + (sdx - ddx) * dy : fort.x + (sdy - ddy) * dx;
       var texX = (hit - Math.floor(hit));
@@ -612,12 +653,19 @@
     sprites.forEach(function (s) {
       var sx2 = W / 2 + (s.ang / fov) * W;
       var col = Math.max(0, Math.min(cols - 1, Math.floor(sx2 / 3)));
-      if (zbuf[col] < s.dist - 0.2) return;
+      var occluded = zbuf[col] < s.dist - 0.2;
+      if (occluded && fort.peek < 0.35) return;
       var r2 = H * 0.10 / Math.max(0.4, s.dist);
       var sy2 = horizon + H * 0.16 / Math.max(0.4, s.dist) + Math.sin(time * 2.2 + s.p.x) * r2 * 0.15;
       var glow = ctx.createRadialGradient(sx2, sy2, r2 * 0.2, sx2, sy2, r2 * 2.4);
       glow.addColorStop(0, 'rgba(245,217,138,0.6)'); glow.addColorStop(1, 'rgba(245,217,138,0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx2, sy2, r2 * 2.4, 0, Math.PI * 2); ctx.fill();
+      if (occluded) {
+        // Glow only, seen over the walls from up high.
+        ctx.globalAlpha = fort.peek;
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx2, sy2, r2 * 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1; return;
+      }
       ctx.fillStyle = s.p.color; ctx.strokeStyle = '#7d6447'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(sx2, sy2, r2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#2c2117'; ctx.font = 'bold ' + Math.round(r2 * 1.1) + 'px Georgia';
@@ -663,9 +711,20 @@
       ctx.beginPath(); ctx.arc(fsx, fsy, Math.max(1.2, H * 0.006 / fdist), 0, Math.PI * 2); ctx.fill();
     }
     // Hawk shadow sweep while peeking.
-    if (fort.peek > 0.4) {
-      var ox = W * (0.5 + 0.35 * Math.sin(time * 0.7));
-      ctx.fillStyle = 'rgba(8,12,22,0.38)';
+    if (fort.hawkWarn > 0) {
+      var hp = 1 - fort.hawkWarn / 1.4;
+      var hx = W * (-0.1 + hp * 1.2), hy = H * (0.16 + hp * 0.10);
+      var hw = W * (0.05 + hp * 0.10);
+      ctx.fillStyle = 'rgba(10,14,24,0.92)';
+      ctx.beginPath();
+      ctx.moveTo(hx - hw, hy);
+      ctx.quadraticCurveTo(hx - hw * 0.3, hy - hw * 0.22, hx, hy);
+      ctx.quadraticCurveTo(hx + hw * 0.3, hy - hw * 0.22, hx + hw, hy);
+      ctx.quadraticCurveTo(hx + hw * 0.25, hy + hw * 0.30, hx, hy + hw * 0.42);
+      ctx.quadraticCurveTo(hx - hw * 0.25, hy + hw * 0.30, hx - hw, hy);
+      ctx.fill();
+      var ox = hx;
+      ctx.fillStyle = 'rgba(8,12,22,' + (0.25 + hp * 0.3).toFixed(2) + ')';
       ctx.beginPath();
       ctx.moveTo(ox - W * 0.20, H * 0.74);
       ctx.quadraticCurveTo(ox - W * 0.07, H * 0.80, ox, H * 0.78);
@@ -674,8 +733,8 @@
       ctx.quadraticCurveTo(ox - W * 0.06, H * 0.84, ox - W * 0.20, H * 0.74);
       ctx.fill();
     }
-    ctx.fillStyle = 'rgba(6,10,16,0.4)';
-    ctx.beginPath(); ctx.ellipse(W / 2, H * 0.985, H * 0.13, H * 0.028, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(6,10,16,' + (0.4 - fort.peek * 0.22).toFixed(2) + ')';
+    ctx.beginPath(); ctx.ellipse(W / 2, H * 0.985, H * (0.13 - fort.peek * 0.05), H * 0.028, 0, 0, Math.PI * 2); ctx.fill();
     // Tizzie from behind, low camera.
     if (dirsSheet) {
       var size = H * 0.34;
@@ -683,7 +742,7 @@
       var cw = dirsSheet.width / 4, ch = dirsSheet.height / 4;
       var bob = player.moving ? Math.abs(Math.sin(player.walkPhase)) * -H * 0.012 : 0;
       ctx.drawImage(dirsSheet, frame * cw, 1 * ch, cw, ch,
-        W / 2 - size / 2, H - size * 0.86 + bob, size, size);
+        W / 2 - size / 2, H - size * 0.86 + bob - fort.peek * H * 0.30, size, size);
     }
     var vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 1.05);
     vg.addColorStop(0, 'rgba(8,12,22,0)'); vg.addColorStop(1, 'rgba(8,12,22,0.34)');
@@ -704,7 +763,7 @@
       }
       prizes.forEach(function (pr) {
         if (pr.got || pr.region !== 'fort') return;
-        if (!fort.explored[Math.floor(pr.x) + ',' + Math.floor(pr.y)]) return;
+        if (!fort.explored[Math.floor(pr.x) + ',' + Math.floor(pr.y)] && fort.peek < 0.35) return;
         m.fillStyle = '#b8860b';
         m.beginPath(); m.arc(pr.x * cw2, pr.y * ch2, 3, 0, Math.PI * 2); m.fill();
       });
@@ -877,6 +936,7 @@
         region = 'fort'; fort.x = 10.5; fort.y = 15.5; fort.heading = -Math.PI / 2;
         document.getElementById('title-pill').textContent = regionNames[region];
         markExplored();
+        if (location.search.indexOf('peek=1') >= 0) { fort.peek = 1; fort.hawkWarn = 0.9; markExplored(); }
         if (location.search.indexOf('intro=1') >= 0) {
           fortIntroOpen = true;
           var fi2 = document.getElementById('fort-intro');
