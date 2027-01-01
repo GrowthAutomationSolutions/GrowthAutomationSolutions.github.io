@@ -90,7 +90,7 @@ ctx.drawImage(tile,(colX[tc2]*WW-cam.x)*Z,(rowY[tr2]*WH-cam.y)*Z,
 ctx.fillStyle='rgba(18,30,66,0.12)';ctx.fillRect(0,0,W,H);
 var sx=(player.x-cam.x)*Z,sy=(player.y-cam.y)*Z;
 var depth=0.68+0.45*(player.y/WH);
-var size=Z*0.40*depth*(1+player.glide*0.18);
+var size=Z*0.70*depth*(1+player.glide*0.18);
 sy-=player.glide*Z*0.42;
 ctx.fillStyle='rgba(0,0,0,0.28)';
 ctx.beginPath();ctx.ellipse(sx,(player.y-cam.y)*Z+size*0.34,size*0.34,size*0.12,0,0,Math.PI*2);ctx.fill();
