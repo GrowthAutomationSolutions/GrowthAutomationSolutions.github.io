@@ -258,7 +258,7 @@
     { id:'r1', region:'reedbeds', x: 3.35, y: 1.05, name: 'Boathouse Lantern Key', color: '#e8c87a', got: false },
     { id:'r2', region:'reedbeds', x: 0.75, y: 0.65, name: 'Water Mint', color: '#8fd0a8', got: false },
     { id:'r3', region:'reedbeds', x: 2.85, y: 2.85, name: 'Crumpet Crumbs', color: '#f0d8a8', got: false },
-    { id:'r4', region:'reedbeds', x: 1.55, y: 1.25, name: 'Bridge Troll Toll Coin', color: '#80d4c0', got: false },
+    { id:'r4', region:'reedbeds', x: 1.55, y: 1.22, name: 'Bridge Troll Toll Coin', color: '#80d4c0', got: false },
     { id:'d1', region:'shoreline', x: 6.80, y: 5.33, name: 'Buried Roman Brooch Pin', color: '#e8c87a', got: false, buried: true },
     { id:'d2', region:'shoreline', x: 8.35, y: 4.23, name: 'Buried Hazelnut Hoard', color: '#c89a6a', got: false, buried: true },
     { id:'d3', region:'meadow', x: 1.70, y: 5.73, name: 'Buried Picnic Cheese', color: '#f0d8a8', got: false, buried: true },
@@ -294,7 +294,7 @@
       return false;
     }
     if (region === 'reedbeds') {
-      var onBridge = y > 0.85 && y < 1.65 && x > 0.85 && x < 2.30;
+      var onBridge = y > 1.04 && y < 1.40 && x > 0.95 && x < 2.15;
       if (!onBridge && Math.abs(x - (1.50 - 0.20 * y)) < 0.32 && y < 2.60) return true;
       var rpond = Math.pow((x - 0.55) / 0.85, 2) + Math.pow((y - 2.78) / 0.52, 2);
       if (rpond < 1) return true;
